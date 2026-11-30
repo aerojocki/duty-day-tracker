@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Duty Days">
+  <meta name="theme-color" content="#f3f1eb" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e1621" media="(prefers-color-scheme: dark)">
+  <title>Duty Day Tracker</title>
+  <style>
+:root {
+  --bg: #f3f1eb;
+  --card: #fff;
+  --text: #1a2330;
+  --muted: #5c6b7a;
+  --border: #d5d0c4;
+  --accent: #155e75;
+  --accent-text: #fff;
+  --accent-soft: #dceef3;
+  --work: #0f6b4c;
+  --work-soft: #e3f6ee;
+  --off: #5c6b7a;
+  --off-soft: #eef1f4;
+  --travel: #8a5a00;
+  --travel-soft: #fff4d6;
+  --danger: #b42318;
+  --danger-soft: #fde8e6;
+  --today: #155e75;
+  --shadow: 0 8px 28px rgba(26,35,48,.16);
+  --tap: 48px;
+  --sticky: 0px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e1621;
+    --card: #182433;
+    --text: #e8eef5;
+    --muted: #9aabbc;
+    --border: #2a3a4d;
+    --accent: #5ec8c2;
+    --accent-text: #062322;
+    --accent-soft: #16353a;
+    --work: #6ee7b7;
+    --work-soft: #143328;
+    --off: #9aabbc;
+    --off-soft: #1c2733;
+    --travel: #ffcc66;
+    --travel-soft: #3a2d12;
+    --danger: #ff8a80;
+    --danger-soft: #3a1c1c;
+    --today: #5ec8c2;
+    --shadow: 0 8px 28px rgba(0,0,0,.45);
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.4;
+  min-height: 100vh;
+  padding-bottom: 88px;
+}
+body.sheet-open { overflow: hidden; }
+.wrap { max-width: 440px; margin: 0 auto; }
+.sticky {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  padding: max(12px, env(safe-area-inset-top)) 16px 10px;
+  border-bottom: 1px solid var(--border);
+}
+h1 { font-size: 1.28rem; margin: 0 0 2px; letter-spacing: -.02em; }
+.sub {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: .9rem;
+}
+.sub a { color: var(--accent); font-weight: 650; }
+.tally {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+.tally-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.year-filter { width: auto; min-height: 36px; font-size: 14px; }
+.pills { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.pill {
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 8px 6px;
+  text-align: center;
+}
+.pill b { display: block; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.pill span { color: var(--muted); font-size: .75rem; font-weight: 650; }
+.pill.work b { color: var(--work); }
+.pill.off b { color: var(--off); }
+.pill.travel b { color: var(--travel); }
+.tally-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 2px;
+  font-size: .95rem;
+}
+.tally-actions { display: flex; gap: 8px; margin-top: 10px; }
+button, .btn, select, input, textarea {
+  font-family: inherit;
+  font-size: 16px;
+}
+button, .btn {
+  min-height: var(--tap);
+  border-radius: 12px;
+  border: 1px solid transparent;
+  font-weight: 650;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+.btn-primary { background: var(--accent); color: var(--accent-text); width: 100%; }
+.btn-secondary { background: var(--card); color: var(--text); border-color: var(--border); width: 100%; }
+.btn-danger { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); width: 100%; }
+.btn-ghost { background: transparent; color: var(--muted); width: 100%; }
+.calendar { padding: 8px 16px 16px; }
+.month { font-size: 1rem; margin: 18px 0 8px; }
+.day-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  min-height: 58px;
+  padding: 8px 12px;
+  margin-bottom: 6px;
+  color: var(--text);
+}
+.day-row.today { border-color: var(--today); box-shadow: 0 0 0 2px color-mix(in srgb, var(--today) 35%, transparent); }
+.day-row.flash { outline: 3px solid var(--accent); }
+.day-row.work { border-left: 5px solid var(--work); }
+.day-row.off { border-left: 5px solid var(--border); }
+.day-row.travel { border-left: 5px solid var(--travel); }
+.day-row.unset { opacity: .9; }
+.day-when { display: flex; flex-direction: column; min-width: 46px; }
+.wd { color: var(--muted); font-size: .75rem; font-weight: 700; text-transform: uppercase; }
+.dm { font-size: 1.15rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+.day-meta { min-width: 0; flex: 1; }
+.day-line { font-weight: 650; }
+.day-note { color: var(--muted); font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dock {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  z-index: 25;
+  padding: 10px 16px max(14px, env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-top: 1px solid var(--border);
+}
+.dock-inner { max-width: 440px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.overlay {
+  position: fixed; inset: 0;
+  background: rgba(10,14,20,.45);
+  z-index: 40;
+}
+.sheet {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  z-index: 50;
+  max-width: 440px;
+  margin: 0 auto;
+  background: var(--card);
+  border-radius: 20px 20px 0 0;
+  padding: 16px 16px max(18px, env(safe-area-inset-bottom));
+  max-height: min(92vh, 760px);
+  overflow: auto;
+  box-shadow: var(--shadow);
+}
+.sheet h2 { margin: 0 0 12px; font-size: 1.1rem; }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.choices.three { grid-template-columns: 1fr 1fr 1fr; }
+.choices button {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+.choices button.active { background: var(--accent); color: var(--accent-text); border-color: transparent; }
+label.field, .field { display: block; margin: 0 0 12px; font-size: .85rem; font-weight: 650; }
+input, select, textarea {
+  width: 100%;
+  min-height: var(--tap);
+  margin-top: 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  padding: 10px 12px;
+}
+textarea { min-height: 80px; resize: vertical; }
+.row { display: flex; gap: 8px; }
+.row > * { flex: 1; min-width: 0; }
+.hint { color: var(--muted); font-size: .88rem; margin: 0 0 10px; font-weight: 400; }
+.hidden { display: none !important; }
+.toast {
+  position: fixed;
+  left: 16px; right: 16px; bottom: 96px;
+  z-index: 70;
+  max-width: 408px;
+  margin: 0 auto;
+  background: var(--work-soft);
+  color: var(--work);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-weight: 650;
+}
+.toast.warn { background: var(--travel-soft); color: var(--travel); }
+.toast.err { background: var(--danger-soft); color: var(--danger); }
+.toast.ok { background: var(--work-soft); color: var(--work); }
+.map-row { display: block; margin-bottom: 8px; }
+.legal { color: var(--muted); font-size: .8rem; margin: 8px 16px 0; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="sticky">
+      <h1>Duty Day Tracker</h1>
+      <p class="sub">Tax-purpose duty days. Schedule: <a href="https://hpheli.grok.me" target="_blank" rel="noopener">hpheli.grok.me</a></p>
+      <div class="tally">
+        <div class="tally-top">
+          <strong>Running tally</strong>
+          <select id="year-filter" class="year-filter" aria-label="Year filter"></select>
+        </div>
+        <div class="pills">
+          <div class="pill work"><b id="tally-work">0</b><span>Work</span></div>
+          <div class="pill off"><b id="tally-off">0</b><span>Off</span></div>
+          <div class="pill travel"><b id="tally-travel">0</b><span>Travel</span></div>
+        </div>
+        <div id="tally-states"></div>
+      </div>
+      <div class="tally-actions">
+        <button type="button" class="btn-primary" id="btn-today">Jump to today</button>
+      </div>
+    </header>
+    <main class="calendar" id="calendar"></main>
+    <p class="legal">Data stays in this browser only. Use Backup JSON before switching phones. This is a record-keeping aid, not tax advice.</p>
+  </div>
+
+  <div class="dock">
+    <div class="dock-inner">
+      <button type="button" class="btn-primary" id="btn-tools">Add days &amp; tools</button>
+      <button type="button" class="btn-secondary" id="btn-today-dock" onclick="document.getElementById('btn-today').click()">Jump to today</button>
+    </div>
+  </div>
+
+  <div id="overlay" class="overlay hidden"></div>
+
+  <section id="edit-sheet" class="sheet hidden" role="dialog" aria-labelledby="edit-title">
+    <h2 id="edit-title">Edit day</h2>
+    <p class="hint">Big buttons, one tap each. Status and state are saved together.</p>
+    <div class="choices three" id="edit-status">
+      <button type="button" data-value="work">Work</button>
+      <button type="button" data-value="off">Off</button>
+      <button type="button" data-value="travel">Travel</button>
+    </div>
+    <div class="choices" id="edit-state">
+      <button type="button" data-value="California">California</button>
+      <button type="button" data-value="Arizona">Arizona</button>
+      <button type="button" data-value="Florida">Florida</button>
+      <button type="button" data-value="other">Other</button>
+    </div>
+    <label class="field hidden" id="other-wrap">Other state
+      <input type="text" id="edit-other" maxlength="80" placeholder="Type the state name">
+    </label>
+    <label class="field">Note (optional)
+      <input type="text" id="edit-note" maxlength="200" placeholder="Aircraft, hitch, or other note">
+    </label>
+    <button type="button" class="btn-primary" id="edit-save">Save</button>
+    <div class="row" style="margin-top:8px">
+      <button type="button" class="btn-danger hidden" id="edit-delete">Delete</button>
+      <button type="button" class="btn-secondary" data-close>Cancel</button>
+    </div>
+  </section>
+
+  <section id="tools-sheet" class="sheet hidden" role="dialog" aria-label="Tools">
+    <h2>Add days &amp; tools</h2>
+    <p class="hint">Add days after Dec 6, or a whole hitch, without leaving the phone-sized layout.</p>
+    <label class="field">Add
+      <select id="add-mode">
+        <option value="single">One date</option>
+        <option value="range">Date range</option>
+      </select>
+    </label>
+    <div class="row">
+      <label class="field">Start / date
+        <input type="date" id="add-start">
+      </label>
+      <label class="field hidden" id="add-end-wrap">End
+        <input type="date" id="add-end">
+      </label>
+    </div>
+    <div class="row">
+      <label class="field">Status
+        <select id="add-status">
+          <option value="work">Work</option>
+          <option value="off">Off</option>
+          <option value="travel">Travel</option>
+        </select>
+      </label>
+      <label class="field">State
+        <select id="add-state">
+          <option value="California">California</option>
+          <option value="Arizona">Arizona</option>
+          <option value="Florida">Florida</option>
+          <option value="other">Other</option>
+        </select>
+      </label>
+    </div>
+    <label class="field hidden" id="add-other-wrap">Other state
+      <input type="text" id="add-other" maxlength="80">
+    </label>
+    <label class="field">Note (optional)
+      <input type="text" id="add-note" maxlength="200">
+    </label>
+    <button type="button" class="btn-primary" id="btn-add">Add to log</button>
+    <h2 style="margin-top:18px">Export and backup</h2>
+    <div class="row" style="margin-bottom:8px">
+      <button type="button" class="btn-secondary" id="btn-export-days">Days CSV</button>
+      <button type="button" class="btn-secondary" id="btn-export-summary">Summary CSV</button>
+    </div>
+    <div class="row" style="margin-bottom:8px">
+      <button type="button" class="btn-secondary" id="btn-backup">Backup JSON</button>
+      <button type="button" class="btn-secondary" id="btn-restore">Restore JSON</button>
+    </div>
+    <input type="file" id="restore-file" accept=".json,application/json" class="hidden">
+    <button type="button" class="btn-secondary" id="btn-open-import">Import schedule (optional)</button>
+    <button type="button" class="btn-danger" id="btn-reset" style="margin-top:8px">Reset to seed data</button>
+    <button type="button" class="btn-ghost" data-close style="margin-top:8px">Close</button>
+  </section>
+
+  <section id="import-sheet" class="sheet hidden" role="dialog" aria-label="Import">
+    <h2>Import schedule</h2>
+    <p class="hint">Optional. Upload CSV/Excel or paste a grid, then map codes (66X, TRVL, OFF…) to Work in a state, Off, Travel, or Skip. OFF and V default to Skip. Mappings are remembered on this device. States are not guessed for job codes.</p>
+    <label class="field">Upload CSV or Excel
+      <input type="file" id="import-file" accept=".csv,.xlsx,.xls,.txt,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+    </label>
+    <label class="field">Or paste a table
+      <textarea id="import-paste" placeholder="Paste from a spreadsheet or schedule grid"></textarea>
+    </label>
+    <button type="button" class="btn-secondary" id="btn-paste">Use pasted schedule</button>
+    <div id="import-panel" class="hidden" style="margin-top:12px">
+      <label class="field">Import type
+        <select id="import-mode">
+          <option value="list">Day list (one row per day)</option>
+          <option value="grid">Schedule grid (days as columns)</option>
+        </select>
+      </label>
+      <div id="list-controls">
+        <label class="field">Date column <select id="col-date"></select></label>
+        <label class="field">Code column <select id="col-code"></select></label>
+        <label class="field">Note column <select id="col-note"></select></label>
+      </div>
+      <div id="grid-controls" class="hidden">
+        <label class="field">Date header row <select id="grid-header-row"></select></label>
+        <label class="field">Name column <select id="grid-name-col"></select></label>
+        <label class="field">Pilot row <select id="grid-pilot"></select></label>
+        <div class="row">
+          <label class="field">Month if days are 1–31 <select id="grid-month"></select></label>
+          <label class="field">Year <select id="grid-year"></select></label>
+        </div>
+      </div>
+      <h2>Map codes</h2>
+      <div id="code-map"></div>
+      <div id="import-preview"></div>
+      <button type="button" class="btn-primary" id="btn-import">Import previewed days</button>
+    </div>
+    <button type="button" class="btn-ghost" data-close style="margin-top:8px">Close</button>
+  </section>
+
+  <div id="toast" class="toast hidden"></div>
+  <script>
+/* LOGIC_START */
+const STORAGE_KEY = "dutyDayTracker.v2";
+const CALENDAR_START = "2026-09-28";
+const COMMON_STATES = ["California", "Arizona", "Florida"];
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const STATUSES = ["work", "off", "travel"];
+
+const SEED_RANGES = [
+  { start: "2026-09-28", end: "2026-10-07", state: "Arizona", status: "work", note: "" },
+  { start: "2026-10-08", end: "2026-10-19", state: "Florida", status: "off", note: "" },
+  { start: "2026-10-20", end: "2026-10-31", state: "California", status: "work", note: "66X" },
+  { start: "2026-11-01", end: "2026-11-12", state: "Florida", status: "off", note: "" },
+  { start: "2026-11-13", end: "2026-11-24", state: "Arizona", status: "work", note: "" },
+  { start: "2026-11-25", end: "2026-12-06", state: "Florida", status: "off", note: "" }
+];
+const SEED_NOTES = {
+  "2026-11-25": "Travel day, clocked in; counted as Florida off"
+};
+const DEFAULT_SKIP_CODES = ["OFF", "V"];
+
+const STATES = [
+  ["Alabama","AL"],["Alaska","AK"],["Arizona","AZ"],["Arkansas","AR"],
+  ["California","CA"],["Colorado","CO"],["Connecticut","CT"],["Delaware","DE"],
+  ["District of Columbia","DC"],["Florida","FL"],["Georgia","GA"],["Hawaii","HI"],
+  ["Idaho","ID"],["Illinois","IL"],["Indiana","IN"],["Iowa","IA"],
+  ["Kansas","KS"],["Kentucky","KY"],["Louisiana","LA"],["Maine","ME"],
+  ["Maryland","MD"],["Massachusetts","MA"],["Michigan","MI"],["Minnesota","MN"],
+  ["Mississippi","MS"],["Missouri","MO"],["Montana","MT"],["Nebraska","NE"],
+  ["Nevada","NV"],["New Hampshire","NH"],["New Jersey","NJ"],["New Mexico","NM"],
+  ["New York","NY"],["North Carolina","NC"],["North Dakota","ND"],["Ohio","OH"],
+  ["Oklahoma","OK"],["Oregon","OR"],["Pennsylvania","PA"],["Rhode Island","RI"],
+  ["South Carolina","SC"],["South Dakota","SD"],["Tennessee","TN"],["Texas","TX"],
+  ["Utah","UT"],["Vermont","VT"],["Virginia","VA"],["Washington","WA"],
+  ["West Virginia","WV"],["Wisconsin","WI"],["Wyoming","WY"]
+];
+
+function pad2(n) { return String(n).padStart(2, "0"); }
+
+function toISODate(year, month, day) {
+  const y = Number(year), m = Number(month), d = Number(day);
+  if (!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d)) return null;
+  if (y < 1000 || y > 9999 || m < 1 || m > 12 || d < 1 || d > 31) return null;
+  const dt = new Date(y, m - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+  return y + "-" + pad2(m) + "-" + pad2(d);
+}
+
+function parseDate(value) {
+  if (value == null || value === "") return null;
+  if (value instanceof Date && !isNaN(value.getTime())) {
+    return toISODate(value.getFullYear(), value.getMonth() + 1, value.getDate());
+  }
+  const s = String(value).trim();
+  if (!s) return null;
+  if (/^\d+(\.\d+)?$/.test(s)) {
+    const n = Number(s);
+    if (n >= 20000 && n < 80000) {
+      const serial = Math.floor(n);
+      const epoch = Date.UTC(1899, 11, 30);
+      const d = new Date(epoch + serial * 86400000);
+      return toISODate(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
+    }
+  }
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (m) return toISODate(+m[1], +m[2], +m[3]);
+  m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);
+  if (m) return toISODate(+m[3], +m[1], +m[2]);
+  m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2})$/);
+  if (m) {
+    const yy = +m[3];
+    const year = yy >= 70 ? 1900 + yy : 2000 + yy;
+    return toISODate(year, +m[1], +m[2]);
+  }
+  return null;
+}
+
+function weekdayName(iso) {
+  const date = parseDate(iso);
+  if (!date) return "";
+  const p = date.split("-").map(Number);
+  const dt = new Date(p[0], p[1] - 1, p[2]);
+  return WEEKDAYS[dt.getDay()];
+}
+
+function todayISO() {
+  const d = new Date();
+  return toISODate(d.getFullYear(), d.getMonth() + 1, d.getDate());
+}
+
+function datesInRange(startISO, endISO) {
+  const start = parseDate(startISO);
+  const end = parseDate(endISO);
+  if (!start || !end || start > end) return [];
+  const out = [];
+  const [sy, sm, sd] = start.split("-").map(Number);
+  const cur = new Date(sy, sm - 1, sd);
+  const [ey, em, ed] = end.split("-").map(Number);
+  const last = new Date(ey, em - 1, ed);
+  while (cur <= last) {
+    out.push(toISODate(cur.getFullYear(), cur.getMonth() + 1, cur.getDate()));
+    cur.setDate(cur.getDate() + 1);
+  }
+  return out;
+}
+
+function seedEntries() {
+  const entries = [];
+  SEED_RANGES.forEach(function (range) {
+    datesInRange(range.start, range.end).forEach(function (date) {
+      const note = Object.prototype.hasOwnProperty.call(SEED_NOTES, date) ? SEED_NOTES[date] : (range.note || "");
+      entries.push({ date: date, state: range.state, status: range.status, note: note });
+    });
+  });
+  return entries;
+}
+
+function tally(entries, year) {
+  const workByState = Object.create(null);
+  let work = 0, off = 0, travel = 0;
+  (entries || []).forEach(function (e) {
+    if (!e || !e.date) return;
+    if (year && year !== "all" && String(e.date).slice(0, 4) !== String(year)) return;
+    const status = e.status || "work";
+    if (status === "off") { off += 1; return; }
+    if (status === "travel") { travel += 1; return; }
+    if (status === "work") {
+      const state = e.state || "Unknown";
+      workByState[state] = (workByState[state] || 0) + 1;
+      work += 1;
+    }
+  });
+  const rows = Object.keys(workByState).map(function (state) {
+    return { state: state, days: workByState[state] };
+  });
+  rows.sort(function (a, b) {
+    if (b.days !== a.days) return b.days - a.days;
+    return a.state.localeCompare(b.state);
+  });
+  return { workByState: rows, work: work, off: off, travel: travel };
+}
+
+function calendarEnd(entries, today) {
+  let end = CALENDAR_START;
+  const t = parseDate(today) || todayISO();
+  if (t && t > end) end = t;
+  (entries || []).forEach(function (e) {
+    if (e && e.date && e.date > end) end = e.date;
+  });
+  return end;
+}
+
+function calendarDates(entries, today) {
+  return datesInRange(CALENDAR_START, calendarEnd(entries, today));
+}
+
+function isDayNumber(value) {
+  const s = String(value == null ? "" : value).trim();
+  if (!/^\d{1,2}$/.test(s)) return false;
+  const n = Number(s);
+  return n >= 1 && n <= 31;
+}
+
+function dateFromDayAndMonth(day, year, month) {
+  return toISODate(year, month, day);
+}
+
+function normalizeCode(value) {
+  return String(value == null ? "" : value).trim().replace(/\s+/g, " ").toUpperCase();
+}
+
+function buildStateIndex() {
+  const map = Object.create(null);
+  STATES.forEach(function (pair) {
+    map[pair[0].toUpperCase()] = pair[0];
+    map[pair[1].toUpperCase()] = pair[0];
+  });
+  map["D.C."] = "District of Columbia";
+  map["WASHINGTON DC"] = "District of Columbia";
+  map["WASHINGTON D.C."] = "District of Columbia";
+  map["DISTRICT OF COLUMBIA"] = "District of Columbia";
+  return map;
+}
+const STATE_INDEX = buildStateIndex();
+
+function resolveState(value) {
+  if (value == null) return null;
+  const raw = String(value).trim().replace(/\s+/g, " ");
+  if (!raw) return null;
+  const key = raw.toUpperCase();
+  if (STATE_INDEX[key]) return STATE_INDEX[key];
+  const stripped = key.replace(/\./g, "");
+  if (STATE_INDEX[stripped]) return STATE_INDEX[stripped];
+  return null;
+}
+
+function parseCSV(text) {
+  const rows = [];
+  let row = [], cell = "", i = 0, inQuotes = false;
+  const s = String(text || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  while (i < s.length) {
+    const ch = s[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (s[i + 1] === '"') { cell += '"'; i += 2; continue; }
+        inQuotes = false; i += 1; continue;
+      }
+      cell += ch; i += 1; continue;
+    }
+    if (ch === '"') { inQuotes = true; i += 1; continue; }
+    if (ch === ",") { row.push(cell); cell = ""; i += 1; continue; }
+    if (ch === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; i += 1; continue; }
+    cell += ch; i += 1;
+  }
+  if (cell.length || row.length) {
+    row.push(cell);
+    if (row.some(function (c) { return String(c).trim() !== ""; })) rows.push(row);
+  }
+  return rows;
+}
+
+function defaultMappingForCode(code, savedMappings) {
+  const key = normalizeCode(code);
+  if (!key) return { action: "skip" };
+  if (savedMappings && savedMappings[key]) return savedMappings[key];
+  if (DEFAULT_SKIP_CODES.indexOf(key) !== -1) return { action: "skip" };
+  const asState = resolveState(code);
+  if (asState) return { action: "state", state: asState };
+  return { action: "unset" };
+}
+
+function uniqueCodes(values) {
+  const seen = Object.create(null);
+  const list = [];
+  (values || []).forEach(function (v) {
+    const raw = String(v == null ? "" : v).trim();
+    if (!raw) return;
+    const key = normalizeCode(raw);
+    if (seen[key]) return;
+    seen[key] = true;
+    list.push(raw);
+  });
+  list.sort(function (a, b) { return normalizeCode(a).localeCompare(normalizeCode(b)); });
+  return list;
+}
+
+function applyCodeMapping(code, mappings) {
+  const key = normalizeCode(code);
+  const mapped = mappings && mappings[key];
+  if (!mapped || mapped.action === "unset") return { status: "unset" };
+  if (mapped.action === "skip") return { status: "skip" };
+  if (mapped.action === "state" && mapped.state) return { status: "state", state: mapped.state };
+  if (mapped.action === "off") return { status: "off", state: mapped.state || "" };
+  if (mapped.action === "travel") return { status: "travel", state: mapped.state || "" };
+  return { status: "unset" };
+}
+
+function extractGridPairs(rows, headerRowIndex, pilotRowIndex, nameCol, month, year) {
+  const header = rows[headerRowIndex] || [];
+  const pilot = rows[pilotRowIndex] || [];
+  const pairs = [];
+  for (let c = 0; c < header.length; c++) {
+    if (c === nameCol) continue;
+    const head = header[c];
+    let date = parseDate(head);
+    if (!date && isDayNumber(head) && month && year) date = dateFromDayAndMonth(head, year, month);
+    if (!date) continue;
+    const code = pilot[c] == null ? "" : String(pilot[c]).trim();
+    if (!code) continue;
+    pairs.push({ date: date, code: code });
+  }
+  return pairs;
+}
+
+function csvEscape(value) {
+  const s = value == null ? "" : String(value);
+  if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+  return s;
+}
+
+function entriesToCSV(entries) {
+  const lines = ["date,weekday,status,state,note"];
+  const sorted = (entries || []).slice().sort(function (a, b) {
+    return a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
+  });
+  sorted.forEach(function (e) {
+    lines.push([
+      csvEscape(e.date),
+      csvEscape(weekdayName(e.date)),
+      csvEscape(e.status || "work"),
+      csvEscape(e.state || ""),
+      csvEscape(e.note || "")
+    ].join(","));
+  });
+  return lines.join("\n") + "\n";
+}
+
+function summaryToCSV(t) {
+  const lines = ["category,label,days"];
+  (t.workByState || []).forEach(function (r) {
+    lines.push(["work", csvEscape(r.state), csvEscape(r.days)].join(","));
+  });
+  lines.push(["work", "Total work", csvEscape(t.work)].join(","));
+  lines.push(["off", "Off", csvEscape(t.off)].join(","));
+  lines.push(["travel", "Travel", csvEscape(t.travel)].join(","));
+  return lines.join("\n") + "\n";
+}
+
+function makeId() {
+  if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID();
+  return "id-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+}
+
+function normalizeStatus(s) {
+  const v = String(s || "work").toLowerCase();
+  return STATUSES.indexOf(v) !== -1 ? v : "work";
+}
+
+function normalizeBackup(data) {
+  if (!data || typeof data !== "object") return null;
+  if (!Array.isArray(data.entries)) return null;
+  const entries = data.entries.map(function (e) {
+    const date = parseDate(e && e.date);
+    if (!date) return null;
+    return {
+      id: (e && e.id) ? String(e.id) : makeId(),
+      date: date,
+      state: e && e.state ? String(e.state) : "",
+      status: normalizeStatus(e && e.status),
+      note: e && e.note ? String(e.note) : ""
+    };
+  }).filter(Boolean);
+  const codeMappings = (data.codeMappings && typeof data.codeMappings === "object") ? data.codeMappings : {};
+  return { version: 2, entries: entries, codeMappings: codeMappings, seeded: true };
+}
+
+function findEntryByDate(entries, date) {
+  for (let i = 0; i < entries.length; i++) {
+    if (entries[i].date === date) return entries[i];
+  }
+  return null;
+}
+
+function upsertEntries(existing, incoming, policy) {
+  const byDate = Object.create(null);
+  existing.forEach(function (e) { byDate[e.date] = e; });
+  let added = 0, replaced = 0, skipped = 0;
+  incoming.forEach(function (e) {
+    const current = byDate[e.date];
+    const next = {
+      id: (current && current.id) || e.id || makeId(),
+      date: e.date,
+      state: e.state || "",
+      status: normalizeStatus(e.status),
+      note: e.note || ""
+    };
+    if (current) {
+      if (policy === "skip") { skipped += 1; return; }
+      byDate[e.date] = next;
+      replaced += 1;
+    } else {
+      byDate[e.date] = next;
+      added += 1;
+    }
+  });
+  const entries = Object.keys(byDate).map(function (d) { return byDate[d]; });
+  entries.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+  return { entries: entries, added: added, replaced: replaced, skipped: skipped };
+}
+/* LOGIC_END */
+
+const ui = (function () {
+  const $ = function (id) { return document.getElementById(id); };
+  let store = { version: 2, entries: [], codeMappings: {}, seeded: false };
+  let editingDate = null;
+  let importState = null;
+
+  function escapeHtml(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  function toast(msg, kind) {
+    const el = $("toast");
+    el.className = "toast " + (kind || "ok");
+    el.textContent = msg;
+    el.classList.remove("hidden");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { el.classList.add("hidden"); }, 3800);
+  }
+
+  function loadStore() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      return normalizeBackup(JSON.parse(raw));
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function saveStore() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      version: 2,
+      entries: store.entries,
+      codeMappings: store.codeMappings || {},
+      seeded: true
+    }));
+  }
+
+  function ensureSeeded() {
+    const loaded = loadStore();
+    if (loaded && loaded.entries && loaded.entries.length) {
+      store = loaded;
+      return;
+    }
+    const incoming = seedEntries().map(function (e) {
+      return { id: makeId(), date: e.date, state: e.state, status: e.status, note: e.note };
+    });
+    store = { version: 2, entries: incoming, codeMappings: {}, seeded: true };
+    saveStore();
+  }
+
+  function currentYear() { return String(new Date().getFullYear()); }
+
+  function fillYearFilter() {
+    const sel = $("year-filter");
+    const years = {};
+    years[currentYear()] = true;
+    store.entries.forEach(function (e) { if (e.date) years[e.date.slice(0, 4)] = true; });
+    const keep = sel.value || currentYear();
+    sel.innerHTML = "";
+    const all = document.createElement("option");
+    all.value = "all";
+    all.textContent = "All years";
+    sel.appendChild(all);
+    Object.keys(years).sort().reverse().forEach(function (y) {
+      const opt = document.createElement("option");
+      opt.value = y;
+      opt.textContent = y;
+      sel.appendChild(opt);
+    });
+    sel.value = (keep === "all" || years[keep]) ? keep : currentYear();
+    if (!sel.value) sel.value = currentYear();
+  }
+
+  function selectedYear() { return $("year-filter").value || currentYear(); }
+
+  function yearEntries() {
+    const year = selectedYear();
+    if (year === "all") return store.entries.slice();
+    return store.entries.filter(function (e) { return e.date.slice(0, 4) === year; });
+  }
+
+  function renderTally() {
+    const t = tally(store.entries, selectedYear());
+    $("tally-work").textContent = t.work;
+    $("tally-off").textContent = t.off;
+    $("tally-travel").textContent = t.travel;
+    const box = $("tally-states");
+    if (!t.workByState.length) {
+      box.innerHTML = '<p class="hint">No work days in this period.</p>';
+      return;
+    }
+    box.innerHTML = t.workByState.map(function (r) {
+      return '<div class="tally-row"><span>' + escapeHtml(r.state) + '</span><b>' + r.days + "</b></div>";
+    }).join("");
+  }
+
+  function monthLabel(iso) {
+    const p = iso.split("-").map(Number);
+    return new Date(p[0], p[1] - 1, 1).toLocaleString("en-US", { month: "long", year: "numeric" });
+  }
+
+  function statusLabel(status) {
+    if (status === "off") return "Off";
+    if (status === "travel") return "Travel";
+    if (status === "work") return "Work";
+    return "Unset";
+  }
+
+  function renderCalendar() {
+    const list = $("calendar");
+    const today = todayISO();
+    const dates = calendarDates(store.entries, today);
+    const year = selectedYear();
+    let html = "";
+    let lastMonth = "";
+    dates.forEach(function (date) {
+      if (year !== "all" && date.slice(0, 4) !== year) return;
+      const month = date.slice(0, 7);
+      if (month !== lastMonth) {
+        html += '<h2 class="month">' + escapeHtml(monthLabel(date)) + "</h2>";
+        lastMonth = month;
+      }
+      const entry = findEntryByDate(store.entries, date);
+      const isToday = date === today;
+      const wd = weekdayName(date);
+      const dayNum = date.slice(8);
+      let meta = "Tap to set";
+      let klass = "day-row unset";
+      if (entry) {
+        klass = "day-row " + (entry.status || "work");
+        meta = statusLabel(entry.status) + (entry.state ? " · " + entry.state : "");
+        if (entry.note) meta += "";
+      }
+      if (isToday) klass += " today";
+      const note = entry && entry.note ? '<div class="day-note">' + escapeHtml(entry.note) + "</div>" : "";
+      html += '<button type="button" class="' + klass + '" id="day-' + date + '" data-date="' + date + '">' +
+        '<span class="day-when"><span class="wd">' + wd + '</span><span class="dm">' + dayNum + "</span></span>" +
+        '<span class="day-meta"><span class="day-line">' + escapeHtml(meta) + "</span>" + note + "</span>" +
+        "</button>";
+    });
+    if (!html) html = '<p class="hint">No dates in this year.</p>';
+    list.innerHTML = html;
+  }
+
+  function renderAll() {
+    fillYearFilter();
+    renderTally();
+    renderCalendar();
+  }
+
+  function openSheet(id) {
+    $("overlay").classList.remove("hidden");
+    $(id).classList.remove("hidden");
+    document.body.classList.add("sheet-open");
+  }
+
+  function closeSheets() {
+    $("overlay").classList.add("hidden");
+    $("edit-sheet").classList.add("hidden");
+    $("tools-sheet").classList.add("hidden");
+    $("import-sheet").classList.add("hidden");
+    document.body.classList.remove("sheet-open");
+    editingDate = null;
+  }
+
+  function isCommonState(state) {
+    return COMMON_STATES.indexOf(state) !== -1;
+  }
+
+  function setChoiceGroup(groupEl, value) {
+    groupEl.querySelectorAll("button[data-value]").forEach(function (btn) {
+      btn.classList.toggle("active", btn.getAttribute("data-value") === value);
+    });
+  }
+
+  function selectedChoice(groupEl) {
+    const btn = groupEl.querySelector("button.active");
+    return btn ? btn.getAttribute("data-value") : "";
+  }
+
+  function syncOtherField() {
+    const other = selectedChoice($("edit-state")) === "other";
+    $("other-wrap").classList.toggle("hidden", !other);
+  }
+
+  function openEditor(date) {
+    editingDate = date;
+    const entry = findEntryByDate(store.entries, date);
+    const p = date.split("-").map(Number);
+    const long = new Date(p[0], p[1] - 1, p[2]).toLocaleDateString("en-US", {
+      weekday: "long", month: "short", day: "numeric", year: "numeric"
+    });
+    $("edit-title").textContent = long;
+    const status = entry ? entry.status : "work";
+    const state = entry ? (entry.state || "") : "";
+    setChoiceGroup($("edit-status"), status || "work");
+    if (!state || isCommonState(state)) {
+      setChoiceGroup($("edit-state"), state || "");
+      $("edit-other").value = "";
+    } else {
+      setChoiceGroup($("edit-state"), "other");
+      $("edit-other").value = state;
+    }
+    syncOtherField();
+    $("edit-note").value = entry && entry.note ? entry.note : "";
+    $("edit-delete").classList.toggle("hidden", !entry);
+    openSheet("edit-sheet");
+  }
+
+  function editorState() {
+    const choice = selectedChoice($("edit-state"));
+    if (choice === "other") return $("edit-other").value.trim();
+    return choice;
+  }
+
+  function saveEditor() {
+    const date = editingDate;
+    if (!date) return;
+    const status = selectedChoice($("edit-status")) || "work";
+    const state = editorState();
+    if (!state) {
+      toast("Choose a state (or Other, and type the name).", "warn");
+      return;
+    }
+    const note = $("edit-note").value.trim();
+    const result = upsertEntries(store.entries, [{ date: date, state: state, status: status, note: note }], "replace");
+    store.entries = result.entries;
+    saveStore();
+    closeSheets();
+    renderAll();
+    toast("Saved " + date + ".");
+  }
+
+  function deleteEditor() {
+    const date = editingDate;
+    if (!date) return;
+    if (!window.confirm("Delete the entry for " + date + "?")) return;
+    store.entries = store.entries.filter(function (e) { return e.date !== date; });
+    saveStore();
+    closeSheets();
+    renderAll();
+    toast("Deleted " + date + ".");
+  }
+
+  function jumpToToday() {
+    const today = todayISO();
+    const year = today.slice(0, 4);
+    if ($("year-filter").value !== "all" && $("year-filter").value !== year) {
+      $("year-filter").value = year;
+      renderAll();
+    }
+    const el = $("day-" + today);
+    if (!el) {
+      toast("Today is before the calendar start of Sep 28, 2026.", "warn");
+      return;
+    }
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    el.classList.add("flash");
+    setTimeout(function () { el.classList.remove("flash"); }, 1400);
+  }
+
+  function download(filename, text, mime) {
+    const blob = new Blob([text], { type: mime || "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 500);
+  }
+
+  function stamp() {
+    const d = new Date();
+    return d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate());
+  }
+
+  function addDatesFromTools() {
+    const mode = $("add-mode").value;
+    const start = parseDate($("add-start").value);
+    const end = mode === "range" ? parseDate($("add-end").value) : start;
+    const status = $("add-status").value;
+    const stateChoice = $("add-state").value;
+    const state = stateChoice === "other" ? $("add-other").value.trim() : stateChoice;
+    if (!start || (mode === "range" && (!end || end < start))) {
+      toast("Choose a valid date or range.", "warn");
+      return;
+    }
+    if (!state) {
+      toast("Choose a state, or Other and type a name.", "warn");
+      return;
+    }
+    const dates = datesInRange(start, end || start);
+    const existing = dates.filter(function (d) { return !!findEntryByDate(store.entries, d); });
+    if (existing.length && !window.confirm(existing.length + " of these dates already have entries. Replace them?")) return;
+    const note = $("add-note").value.trim();
+    const incoming = dates.map(function (d) { return { date: d, state: state, status: status, note: note }; });
+    const result = upsertEntries(store.entries, incoming, "replace");
+    store.entries = result.entries;
+    saveStore();
+    closeSheets();
+    renderAll();
+    const el = $("day-" + start);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    toast("Added " + result.added + (result.replaced ? ", replaced " + result.replaced : "") + ".");
+  }
+
+  function resetToSeed() {
+    if (!window.confirm("Reset the whole log back to the Sep–Dec 2026 seed data? This replaces what is on this device.")) return;
+    const incoming = seedEntries().map(function (e) {
+      return { id: makeId(), date: e.date, state: e.state, status: e.status, note: e.note };
+    });
+    store.entries = incoming;
+    saveStore();
+    closeSheets();
+    renderAll();
+    toast("Reset to seed: AZ 22, CA 12, 34 work, 36 off.");
+  }
+
+  function rowsFromText(text) {
+    const raw = String(text || "");
+    if (raw.indexOf("\t") !== -1) {
+      return raw.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n")
+        .filter(function (line) { return line.trim() !== ""; })
+        .map(function (line) { return line.split("\t"); });
+    }
+    return parseCSV(raw);
+  }
+
+  function columnLabels(rows) {
+    const header = rows[0] || [];
+    const width = rows.reduce(function (m, r) { return Math.max(m, r.length); }, header.length);
+    const labels = [];
+    for (let i = 0; i < width; i++) {
+      const h = header[i] ? String(header[i]).trim() : "";
+      labels.push({ index: i, label: "Column " + (i + 1) + (h ? " (" + h + ")" : "") });
+    }
+    return labels;
+  }
+
+  function fillColumnSelect(sel, labels, includeNone) {
+    sel.innerHTML = "";
+    if (includeNone) {
+      const opt = document.createElement("option");
+      opt.value = "-1";
+      opt.textContent = "None";
+      sel.appendChild(opt);
+    }
+    labels.forEach(function (c) {
+      const opt = document.createElement("option");
+      opt.value = String(c.index);
+      opt.textContent = c.label;
+      sel.appendChild(opt);
+    });
+  }
+
+  function looksLikeGrid(rows) {
+    if (!rows.length) return false;
+    let dayish = 0;
+    (rows[0] || []).forEach(function (h) { if (isDayNumber(h) || parseDate(h)) dayish += 1; });
+    return dayish >= 5;
+  }
+
+  function refreshGridPilots() {
+    if (!importState) return;
+    const rows = importState.rows;
+    const nameCol = Number($("grid-name-col").value || 0);
+    const headerRow = Number($("grid-header-row").value || 0);
+    const sel = $("grid-pilot");
+    const keep = sel.value;
+    sel.innerHTML = "";
+    rows.forEach(function (r, i) {
+      if (i === headerRow) return;
+      const opt = document.createElement("option");
+      opt.value = String(i);
+      opt.textContent = String((r || [])[nameCol] || "").trim() || ("Row " + (i + 1));
+      sel.appendChild(opt);
+    });
+    const prefer = Array.prototype.find.call(sel.options, function (o) { return /walker/i.test(o.textContent); });
+    if (keep && Array.prototype.some.call(sel.options, function (o) { return o.value === keep; })) sel.value = keep;
+    else if (prefer) sel.value = prefer.value;
+  }
+
+  function collectImportMappings() {
+    const mappings = Object.assign({}, store.codeMappings || {});
+    document.querySelectorAll("#code-map select[data-code]").forEach(function (sel) {
+      const key = sel.getAttribute("data-code");
+      const v = sel.value;
+      if (v === "skip") mappings[key] = { action: "skip" };
+      else if (v === "off-FL") mappings[key] = { action: "off", state: "Florida" };
+      else if (v === "off") mappings[key] = { action: "off", state: "" };
+      else if (v === "travel") mappings[key] = { action: "travel", state: "" };
+      else if (v) mappings[key] = { action: "state", state: v };
+      else mappings[key] = { action: "unset" };
+    });
+    return mappings;
+  }
+
+  function currentImportPairs() {
+    if (!importState) return [];
+    const rows = importState.rows;
+    if ($("import-mode").value === "grid") {
+      return extractGridPairs(
+        rows,
+        Number($("grid-header-row").value || 0),
+        Number($("grid-pilot").value || 0),
+        Number($("grid-name-col").value || 0),
+        Number($("grid-month").value || 0),
+        Number($("grid-year").value || 0)
+      ).map(function (p) { return { date: p.date, code: p.code, note: p.code }; });
+    }
+    const dateCol = Number($("col-date").value || 0);
+    const codeCol = Number($("col-code").value || 1);
+    const noteCol = Number($("col-note").value);
+    const pairs = [];
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i] || [];
+      const date = parseDate(r[dateCol]);
+      const code = r[codeCol] == null ? "" : String(r[codeCol]).trim();
+      const note = noteCol >= 0 && r[noteCol] != null ? String(r[noteCol]).trim() : "";
+      if (!date && !code) continue;
+      pairs.push({ date: date, dateRaw: r[dateCol], code: code, note: note });
+    }
+    return pairs;
+  }
+
+  function renderCodeMap(codes) {
+    const box = $("code-map");
+    if (!codes.length) {
+      box.innerHTML = '<p class="hint">No codes found yet.</p>';
+      return;
+    }
+    box.innerHTML = codes.map(function (code) {
+      const key = normalizeCode(code);
+      let opts = '<option value="skip">Skip</option><option value="">Choose…</option>';
+      opts += '<option value="off-FL">Off — Florida</option><option value="off">Off</option><option value="travel">Travel</option>';
+      COMMON_STATES.concat(["Nevada","Texas","New Mexico","Washington"]).forEach(function (s) {
+        opts += '<option value="' + escapeHtml(s) + '">Work — ' + escapeHtml(s) + "</option>";
+      });
+      STATES.forEach(function (pair) {
+        if (COMMON_STATES.indexOf(pair[0]) !== -1) return;
+        opts += '<option value="' + escapeHtml(pair[0]) + '">Work — ' + escapeHtml(pair[0]) + "</option>";
+      });
+      return '<label class="map-row">' + escapeHtml(code) + '<select data-code="' + escapeHtml(key) + '">' + opts + "</select></label>";
+    }).join("");
+    box.querySelectorAll("select[data-code]").forEach(function (sel) {
+      const def = defaultMappingForCode(sel.getAttribute("data-code"), store.codeMappings);
+      if (def.action === "skip") sel.value = "skip";
+      else if (def.action === "state") sel.value = def.state;
+      else if (def.action === "off" && def.state === "Florida") sel.value = "off-FL";
+      else if (def.action === "off") sel.value = "off";
+      else if (def.action === "travel") sel.value = "travel";
+      else sel.value = "";
+      sel.addEventListener("change", updateImportPreview);
+    });
+  }
+
+  function updateImportPreview() {
+    if (!importState) return;
+    const pairs = currentImportPairs();
+    const codes = uniqueCodes(pairs.map(function (p) { return p.code; }));
+    if (!$("code-map").querySelector("select[data-code]") || importState._codes !== codes.join("|")) {
+      importState._codes = codes.join("|");
+      renderCodeMap(codes);
+    }
+    const mappings = collectImportMappings();
+    const preview = [];
+    pairs.forEach(function (p) {
+      if (!p.date) { preview.push({ ok: false, reason: "Invalid date", dateRaw: p.dateRaw, code: p.code }); return; }
+      const applied = applyCodeMapping(p.code, mappings);
+      if (applied.status === "skip") { preview.push({ ok: false, skipped: true, date: p.date, code: p.code }); return; }
+      if (applied.status === "off") { preview.push({ ok: true, date: p.date, status: "off", state: applied.state || "Florida", note: p.note || p.code, code: p.code }); return; }
+      if (applied.status === "travel") { preview.push({ ok: true, date: p.date, status: "travel", state: applied.state || "", note: p.note || p.code, code: p.code }); return; }
+      if (applied.status !== "state") { preview.push({ ok: false, reason: "Not mapped", date: p.date, code: p.code }); return; }
+      preview.push({ ok: true, date: p.date, status: "work", state: applied.state, note: p.note || p.code, code: p.code });
+    });
+    importState.preview = preview;
+    importState.mappings = mappings;
+    const ok = preview.filter(function (p) { return p.ok; });
+    const bad = preview.filter(function (p) { return !p.ok && !p.skipped; });
+    $("import-preview").innerHTML = "<p class=\"hint\">" + ok.length + " ready, " + bad.length + " unmapped, " + preview.filter(function (p) { return p.skipped; }).length + " skipped.</p>";
+  }
+
+  function openImport(rows) {
+    if (!rows || !rows.length) { toast("No rows found.", "err"); return; }
+    importState = { rows: rows };
+    const labels = columnLabels(rows);
+    fillColumnSelect($("col-date"), labels, false);
+    fillColumnSelect($("col-code"), labels, false);
+    fillColumnSelect($("col-note"), labels, true);
+    $("col-date").value = "0";
+    $("col-code").value = String(Math.min(1, labels.length - 1));
+    $("col-note").value = labels.length > 2 ? "2" : "-1";
+    fillColumnSelect($("grid-name-col"), labels, false);
+    $("grid-name-col").value = "0";
+    const headerSel = $("grid-header-row");
+    headerSel.innerHTML = "";
+    rows.slice(0, 20).forEach(function (r, i) {
+      const opt = document.createElement("option");
+      opt.value = String(i);
+      opt.textContent = "Row " + (i + 1);
+      headerSel.appendChild(opt);
+    });
+    const monthSel = $("grid-month");
+    monthSel.innerHTML = "";
+    ["January","February","March","April","May","June","July","August","September","October","November","December"].forEach(function (name, i) {
+      const opt = document.createElement("option");
+      opt.value = String(i + 1);
+      opt.textContent = name;
+      monthSel.appendChild(opt);
+    });
+    monthSel.value = String(new Date().getMonth() + 1);
+    const yearSel = $("grid-year");
+    const cy = Number(currentYear());
+    yearSel.innerHTML = "";
+    for (let y = cy - 2; y <= cy + 2; y++) {
+      const opt = document.createElement("option");
+      opt.value = String(y);
+      opt.textContent = String(y);
+      yearSel.appendChild(opt);
+    }
+    yearSel.value = currentYear();
+    $("import-mode").value = looksLikeGrid(rows) ? "grid" : "list";
+    $("list-controls").classList.toggle("hidden", $("import-mode").value === "grid");
+    $("grid-controls").classList.toggle("hidden", $("import-mode").value !== "grid");
+    refreshGridPilots();
+    updateImportPreview();
+    $("import-panel").classList.remove("hidden");
+  }
+
+  function handleFile(file) {
+    if (!file) return;
+    const name = (file.name || "").toLowerCase();
+    if (/\.xlsx?$/.test(name) || /sheet|excel/.test(file.type || "")) {
+      const reader = new FileReader();
+      reader.onload = function () {
+        if (!window.XLSX) { toast("Excel support did not load. Try CSV.", "err"); return; }
+        try {
+          const wb = window.XLSX.read(new Uint8Array(reader.result), { type: "array", cellDates: true, raw: false });
+          const rows = window.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "", raw: false });
+          openImport(rows.filter(function (r) { return r && r.some(function (c) { return String(c).trim() !== ""; }); }));
+        } catch (err) { toast("Could not read that spreadsheet.", "err"); }
+      };
+      reader.readAsArrayBuffer(file);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = function () { openImport(rowsFromText(String(reader.result || ""))); };
+    reader.readAsText(file);
+  }
+
+  function bind() {
+    $("year-filter").addEventListener("change", renderAll);
+    $("btn-today").addEventListener("click", jumpToToday);
+    $("btn-tools").addEventListener("click", function () { openSheet("tools-sheet"); });
+    $("overlay").addEventListener("click", closeSheets);
+    document.querySelectorAll("[data-close]").forEach(function (btn) {
+      btn.addEventListener("click", closeSheets);
+    });
+    $("calendar").addEventListener("click", function (ev) {
+      const row = ev.target.closest("[data-date]");
+      if (row) openEditor(row.getAttribute("data-date"));
+    });
+    $("edit-status").addEventListener("click", function (ev) {
+      const btn = ev.target.closest("button[data-value]");
+      if (!btn) return;
+      setChoiceGroup($("edit-status"), btn.getAttribute("data-value"));
+    });
+    $("edit-state").addEventListener("click", function (ev) {
+      const btn = ev.target.closest("button[data-value]");
+      if (!btn) return;
+      setChoiceGroup($("edit-state"), btn.getAttribute("data-value"));
+      syncOtherField();
+    });
+    $("edit-save").addEventListener("click", saveEditor);
+    $("edit-delete").addEventListener("click", deleteEditor);
+
+    $("add-mode").addEventListener("change", function () {
+      $("add-end-wrap").classList.toggle("hidden", $("add-mode").value !== "range");
+    });
+    $("add-state").addEventListener("change", function () {
+      $("add-other-wrap").classList.toggle("hidden", $("add-state").value !== "other");
+    });
+    $("btn-add").addEventListener("click", addDatesFromTools);
+    $("btn-export-days").addEventListener("click", function () {
+      download("duty-days-" + (selectedYear() === "all" ? stamp() : selectedYear()) + ".csv", entriesToCSV(yearEntries()));
+    });
+    $("btn-export-summary").addEventListener("click", function () {
+      download("duty-days-summary-" + (selectedYear() === "all" ? stamp() : selectedYear()) + ".csv", summaryToCSV(tally(store.entries, selectedYear())));
+    });
+    $("btn-backup").addEventListener("click", function () {
+      download("duty-day-tracker-backup-" + stamp() + ".json", JSON.stringify({
+        version: 2, entries: store.entries, codeMappings: store.codeMappings || {}, seeded: true
+      }, null, 2), "application/json");
+    });
+    $("btn-restore").addEventListener("click", function () { $("restore-file").click(); });
+    $("restore-file").addEventListener("change", function (ev) {
+      const file = ev.target.files && ev.target.files[0];
+      ev.target.value = "";
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function () {
+        try {
+          const parsed = normalizeBackup(JSON.parse(String(reader.result || "")));
+          if (!parsed) { toast("That file is not a valid backup.", "err"); return; }
+          if (store.entries.length && !window.confirm("Restore will replace the log on this device. Continue?")) return;
+          store = parsed;
+          saveStore();
+          closeSheets();
+          renderAll();
+          toast("Restored " + store.entries.length + " entries.");
+        } catch (err) { toast("Could not read that backup.", "err"); }
+      };
+      reader.readAsText(file);
+    });
+    $("btn-reset").addEventListener("click", resetToSeed);
+    $("btn-open-import").addEventListener("click", function () {
+      $("tools-sheet").classList.add("hidden");
+      openSheet("import-sheet");
+    });
+    $("import-file").addEventListener("change", function (ev) {
+      handleFile(ev.target.files && ev.target.files[0]);
+    });
+    $("btn-paste").addEventListener("click", function () { openImport(rowsFromText($("import-paste").value)); });
+    $("import-mode").addEventListener("change", function () {
+      const grid = $("import-mode").value === "grid";
+      $("list-controls").classList.toggle("hidden", grid);
+      $("grid-controls").classList.toggle("hidden", !grid);
+      if (grid) refreshGridPilots();
+      if (importState) importState._codes = null;
+      updateImportPreview();
+    });
+    ["col-date","col-code","col-note","grid-header-row","grid-name-col","grid-pilot","grid-month","grid-year"].forEach(function (id) {
+      $(id).addEventListener("change", function () {
+        if (id === "grid-header-row" || id === "grid-name-col") refreshGridPilots();
+        if (importState) importState._codes = null;
+        updateImportPreview();
+      });
+    });
+    $("btn-import").addEventListener("click", function () {
+      if (!importState || !importState.preview) return;
+      const ok = importState.preview.filter(function (p) { return p.ok; });
+      if (!ok.length) { toast("Map codes first.", "warn"); return; }
+      const dups = ok.filter(function (p) { return !!findEntryByDate(store.entries, p.date); });
+      if (dups.length && !window.confirm("Replace " + dups.length + " existing date(s)?")) return;
+      const result = upsertEntries(store.entries, ok, "replace");
+      store.entries = result.entries;
+      store.codeMappings = importState.mappings || store.codeMappings;
+      saveStore();
+      importState = null;
+      closeSheets();
+      renderAll();
+      toast("Imported " + result.added + (result.replaced ? ", replaced " + result.replaced : "") + ".");
+    });
+  }
+
+  function init() {
+    ensureSeeded();
+    bind();
+    renderAll();
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
+  </script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+</body>
+</html>
