@@ -8,6 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="Duty Days">
   <meta name="theme-color" content="#f4f2ec" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0e1621" media="(prefers-color-scheme: dark)">
+  <meta name="duty-day-tracker-version" content="persistence-2026-12-30">
   <title>Duty Day Tracker</title>
   <style>
 :root {
@@ -93,7 +94,17 @@ button { cursor: pointer; }
 .top-inner { max-width: 536px; margin: 0 auto; }
 .title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 h1 { font-size: 1.2rem; margin: 0; letter-spacing: -.02em; }
-.saved { font-size: .78rem; color: var(--muted); font-weight: 600; }
+.saved { flex: none; font-size: .78rem; color: var(--muted); font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+.saved.is-saved { background: var(--off-bg); color: var(--off-text); }
+.saved.is-error { background: var(--danger-soft); color: var(--danger); }
+.undo-save-status { display: block; font-size: .76rem; font-weight: 600; opacity: .9; }
+.storage-warning {
+  margin: 12px 0; padding: 12px 14px; border: 1px solid var(--danger);
+  border-radius: var(--radius); background: var(--danger-soft); color: var(--text);
+  overflow-wrap: anywhere;
+}
+.storage-warning p { margin: 4px 0 10px; font-size: .9rem; }
+.storage-warning .btn { width: 100%; }
 .brush-label { font-size: .78rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; margin: 0 0 6px; }
 .brushes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .brush {
@@ -272,7 +283,7 @@ table.mini td:last-child { text-align: right; font-weight: 700; font-variant-num
     <div class="top-inner">
       <div class="title-row">
         <h1>Duty Day Tracker</h1>
-        <span class="saved" id="saved-status" aria-live="polite">Saved on this phone</span>
+        <span class="saved" id="saved-status" role="status" aria-live="polite">Saved</span>
       </div>
       <p class="brush-label" id="brush-label">1. Pick a color</p>
       <div class="brushes" role="group" aria-labelledby="brush-label">
@@ -287,6 +298,16 @@ table.mini td:last-child { text-align: right; font-weight: 700; font-variant-num
   </header>
 
   <main class="wrap">
+    <div id="storage-warning" class="storage-warning hidden" role="alert">
+      <strong>Changes won't persist in this browser.</strong>
+      <p>Open this page in Safari and use Export backup to keep your days. Browser storage may be unavailable or cleared in private browsing or inside another app.</p>
+      <button type="button" class="btn" id="btn-warning-backup">Export backup</button>
+    </div>
+    <div id="recovery-warning" class="storage-warning hidden" role="alert">
+      <strong>Some previously saved data could not be read.</strong>
+      <p>The original data has been kept separately so it won't be lost. Download it before clearing this browser's data.</p>
+      <button type="button" class="btn" id="btn-recovery-backup">Download original data</button>
+    </div>
     <div class="month-nav">
       <button type="button" class="nav-btn" id="prev-month" aria-label="Previous month">‹</button>
       <h2 class="month-title" id="month-title">December 2026</h2>
@@ -368,7 +389,7 @@ table.mini td:last-child { text-align: right; font-weight: 700; font-variant-num
     <p class="legal">Data stays in this browser only. Schedule: <a href="https://hpheli.grok.me" target="_blank" rel="noopener">hpheli.grok.me</a>. This is a record-keeping aid, not tax advice.</p>
   </main>
 
-  <div id="undo-bar" class="undo-bar hidden" role="status"><span id="undo-text">Updated</span><button type="button" id="btn-undo">Undo</button></div>
+  <div id="undo-bar" class="undo-bar hidden" role="status"><span><span id="undo-text">Updated</span><small id="undo-save-status" class="undo-save-status"></small></span><button type="button" id="btn-undo">Undo</button></div>
   <div id="toast" class="toast hidden" role="status"></div>
 
   <div id="overlay" class="overlay hidden"></div>
@@ -458,12 +479,12 @@ const SEED_RANGES = [
   { start: "2026-10-08", end: "2026-10-19", state: "Florida", status: "off", note: "" },
   { start: "2026-10-20", end: "2026-10-31", state: "California", status: "work", note: "66X" },
   { start: "2026-11-01", end: "2026-11-11", state: "Florida", status: "off", note: "" },
-  { start: "2026-11-12", end: "2026-11-12", state: "Travel", status: "travel", note: "Travel day (off)" },
+  { start: "2026-11-12", end: "2026-11-12", state: "", status: "travel", note: "Travel day (off)" },
   { start: "2026-11-13", end: "2026-11-24", state: "Arizona", status: "work", note: "" },
-  { start: "2026-11-25", end: "2026-11-26", state: "Travel", status: "travel", note: "Travel days" },
+  { start: "2026-11-25", end: "2026-11-26", state: "", status: "travel", note: "Travel days" },
   { start: "2026-11-27", end: "2026-12-06", state: "Florida", status: "off", note: "" },
   { start: "2026-12-07", end: "2026-12-13", state: "California", status: "work", note: "" },
-  { start: "2026-12-14", end: "2026-12-14", state: "Travel", status: "travel", note: "Travel day to Arizona" },
+  { start: "2026-12-14", end: "2026-12-14", state: "", status: "travel", note: "Travel day to Arizona" },
   { start: "2026-12-15", end: "2026-12-18", state: "Arizona", status: "work", note: "Arizona base" },
   { start: "2026-12-19", end: "2026-12-30", state: "Florida", status: "off", note: "" }
 ];
@@ -768,22 +789,58 @@ function normalizeStatus(s) {
   return STATUSES.indexOf(v) !== -1 ? v : "work";
 }
 
-function normalizeBackup(data) {
+function backupEntryList(data) {
   if (!data || typeof data !== "object") return null;
-  if (!Array.isArray(data.entries)) return null;
-  const entries = data.entries.map(function (e) {
+  if (Array.isArray(data)) return data;
+  let list;
+  if (Object.prototype.hasOwnProperty.call(data, "entries")) list = data.entries;
+  else if (Object.prototype.hasOwnProperty.call(data, "days")) list = data.days;
+  else {
+    const keys = Object.keys(data);
+    if (keys.length && keys.every(function (k) { return /^\d{4}-\d{2}-\d{2}$/.test(k); })) list = data;
+  }
+  if (Array.isArray(list)) return list;
+  if (list && typeof list === "object") {
+    return Object.keys(list).map(function (date) {
+      const e = list[date];
+      if (e && typeof e === "object" && !Array.isArray(e)) return Object.assign({}, e, { date: e.date || date });
+      return null;
+    });
+  }
+  return null;
+}
+
+function normalizeBackup(data) {
+  const list = backupEntryList(data);
+  if (!list) return null;
+  const cleared = [];
+  const entries = [];
+  list.forEach(function (e) {
     const date = parseDate(e && e.date);
-    if (!date) return null;
-    return {
-      id: (e && e.id) ? String(e.id) : makeId(),
+    if (!date) return;
+    const st = String(e.status || "").toLowerCase();
+    if (st === "none" || st === "clear" || st === "cleared") { cleared.push(date); return; }
+    const status = normalizeStatus(e.status);
+    let state = e.state ? String(e.state) : "";
+    if (status === "travel" && state === "Travel") state = "";
+    entries.push({
+      id: e.id ? String(e.id) : makeId(),
       date: date,
-      state: e && e.state ? String(e.state) : "",
-      status: normalizeStatus(e && e.status),
-      note: e && e.note ? String(e.note) : ""
-    };
-  }).filter(Boolean);
-  const codeMappings = (data.codeMappings && typeof data.codeMappings === "object") ? data.codeMappings : {};
-  return { version: 2, entries: entries, codeMappings: codeMappings, seeded: true };
+      state: state,
+      status: status,
+      note: e.note ? String(e.note) : ""
+    });
+  });
+  const codeMappings = (data.codeMappings && typeof data.codeMappings === "object" && !Array.isArray(data.codeMappings)) ? data.codeMappings : {};
+  const result = { version: 2, entries: entries, codeMappings: codeMappings, seeded: true };
+  if (!Array.isArray(data) && Array.isArray(data.seedDates)) {
+    result.seedDates = data.seedDates.filter(function (d) { return typeof d === "string"; });
+  }
+  if (!Array.isArray(data) && Array.isArray(data.clearedDates)) {
+    data.clearedDates.forEach(function (d) { if (typeof d === "string" && parseDate(d)) cleared.push(parseDate(d)); });
+  }
+  if (cleared.length) result.clearedDates = cleared;
+  return result;
 }
 
 function findEntryByDate(entries, date) {
@@ -829,6 +886,7 @@ function upsertEntries(existing, incoming, policy) {
   let brush = "az";
   let viewYear = 2026, viewMonth = 12; // 1-based month
   let undoSnapshot = null;
+  let undoAfter = null;
   let drag = null;
 
   const BRUSH_INFO = {
@@ -854,28 +912,219 @@ function upsertEntries(existing, incoming, policy) {
     toast._t = setTimeout(function () { el.classList.add("hidden"); }, 3200);
   }
 
-  function loadStore() {
+  const RECOVERY_KEY = "dutyDayTracker.recovery";
+  const MIGRATION_DATES = []
+    .concat(datesInRange("2026-11-12", "2026-11-12"))
+    .concat(datesInRange("2026-11-25", "2026-12-30"));
+  let knownRaw = null;
+  let baseStore = { version: 2, entries: [], codeMappings: {}, seeded: true };
+  let pendingRecovery = [];
+  let unsaved = false;
+  let initialized = false;
+
+  function copy(value) { return JSON.parse(JSON.stringify(value)); }
+  function seedDates() { return seedEntries().map(function (e) { return e.date; }); }
+
+  function serializeStore() {
+    const value = {
+      version: 2,
+      entries: store.entries,
+      codeMappings: store.codeMappings || {},
+      seeded: true,
+      seedDates: store.seedDates || seedDates()
+    };
+    if (store.clearedDates && store.clearedDates.length) value.clearedDates = store.clearedDates;
+    return JSON.stringify(value);
+  }
+
+  function downloadBackup() {
+    download("duty-days-backup-" + stamp() + ".json", JSON.stringify(JSON.parse(serializeStore()), null, 2), "application/json");
+  }
+
+  function showStorageWarning(show) {
+    $("storage-warning").classList.toggle("hidden", !show);
+  }
+
+  function setSaveStatus(ok) {
+    const el = $("saved-status");
+    el.textContent = ok ? "Saved" : "Couldn't save";
+    el.classList.toggle("is-saved", ok);
+    el.classList.toggle("is-error", !ok);
+    const undoStatus = $("undo-save-status");
+    if (undoStatus) undoStatus.textContent = ok ? "Saved" : "Couldn't save";
+    showStorageWarning(!ok);
+  }
+
+  function recoveryCopies() {
+    const out = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && (key === RECOVERY_KEY || key.indexOf(RECOVERY_KEY + ".") === 0)) {
+        out.push({ key: key, value: localStorage.getItem(key) });
+      }
+    }
+    return out;
+  }
+
+  function updateRecoveryBanner() {
+    let show = pendingRecovery.length > 0;
+    try { show = show || recoveryCopies().length > 0; } catch (e) {}
+    $("recovery-warning").classList.toggle("hidden", !show);
+  }
+
+  function rememberRecovery(raw) {
+    if (pendingRecovery.indexOf(raw) === -1) pendingRecovery.push(raw);
+    updateRecoveryBanner();
+  }
+
+  function flushRecovery() {
+    pendingRecovery.slice().forEach(function (raw) {
+      const copies = recoveryCopies();
+      if (!copies.some(function (c) { return c.value === raw; })) {
+        let key = copies.length ? RECOVERY_KEY + "." + Date.now() : RECOVERY_KEY;
+        while (localStorage.getItem(key) != null) key += ".1";
+        localStorage.setItem(key, raw);
+        if (localStorage.getItem(key) !== raw) throw new Error("Recovery copy was not saved");
+      }
+      pendingRecovery = pendingRecovery.filter(function (r) { return r !== raw; });
+    });
+  }
+
+  function parseStored(raw) {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw == null) return null;
-      const parsed = normalizeBackup(JSON.parse(raw));
-      return parsed ? { store: parsed, existed: true } : null;
+      let data = JSON.parse(raw);
+      if (typeof data === "string") data = JSON.parse(data);
+      const parsed = normalizeBackup(data);
+      if (!parsed) return null;
+      const list = backupEntryList(data);
+      const seen = Object.create(null);
+      let incomplete = false;
+      const explicitClears = Object.create(null);
+      list.forEach(function (e) {
+        const date = parseDate(e && e.date);
+        if (!date || seen[date]) { incomplete = true; return; }
+        seen[date] = true;
+        const st = String(e.status || "work").toLowerCase();
+        if (st === "none" || st === "clear" || st === "cleared") explicitClears[date] = true;
+        else if (STATUSES.indexOf(st) === -1) incomplete = true;
+      });
+      return { store: parsed, raw: raw, incomplete: incomplete };
     } catch (e) {
       return null;
     }
   }
 
+  function migrateStore(target) {
+    const allSeeds = seededEntries();
+    const firstMigration = !Array.isArray(target.seedDates);
+    const applied = Object.create(null);
+    (target.seedDates || []).forEach(function (d) { applied[d] = true; });
+    const present = Object.create(null);
+    target.entries.forEach(function (e) { present[e.date] = true; });
+    (target.clearedDates || []).forEach(function (d) { present[d] = true; });
+    let changed = firstMigration;
+    // An empty saved calendar is an intentional clearing of every day.
+    if (!(firstMigration && target.entries.length === 0)) {
+      allSeeds.forEach(function (e) {
+        if (present[e.date] || applied[e.date]) return;
+        if (firstMigration && MIGRATION_DATES.indexOf(e.date) === -1) return;
+        target.entries.push(e);
+        present[e.date] = true;
+        changed = true;
+      });
+    }
+    allSeeds.forEach(function (e) {
+      if (!applied[e.date]) { applied[e.date] = true; changed = true; }
+    });
+    target.seedDates = Object.keys(applied).sort();
+    if (changed) target.entries.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+    return changed;
+  }
+
+  function byDate(entries) {
+    const map = new Map();
+    (entries || []).forEach(function (e) { map.set(e.date, e); });
+    return map;
+  }
+
+  // Apply only the days changed between base and local onto the other copy.
+  function mergeEntries(base, local, other) {
+    const b = byDate(base), l = byDate(local), o = byDate(other);
+    const days = new Set(Array.from(b.keys()).concat(Array.from(l.keys()), Array.from(o.keys())));
+    const result = [];
+    days.forEach(function (d) {
+      const changed = JSON.stringify(l.get(d)) !== JSON.stringify(b.get(d));
+      const chosen = changed ? l.get(d) : o.get(d);
+      if (chosen) result.push(copy(chosen));
+    });
+    result.sort(function (a, c) { return a.date < c.date ? -1 : a.date > c.date ? 1 : 0; });
+    return result;
+  }
+
+  function mergeMappings(base, local, other) {
+    base = base || {}; local = local || {}; other = other || {};
+    const out = copy(other);
+    const keys = new Set(Object.keys(base).concat(Object.keys(local)));
+    keys.forEach(function (k) {
+      if (JSON.stringify(local[k]) === JSON.stringify(base[k])) return;
+      Object.defineProperty(out, k, {
+        value: local[k] === undefined ? undefined : copy(local[k]),
+        enumerable: local[k] !== undefined, configurable: true, writable: true
+      });
+      if (local[k] === undefined) delete out[k];
+    });
+    return out;
+  }
+
+  function reconcileStorage() {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw === knownRaw) {
+      return false;
+    }
+    if (raw == null) {
+      knownRaw = null;
+      return false;
+    }
+    const loaded = parseStored(raw);
+    if (!loaded) {
+      rememberRecovery(raw);
+      knownRaw = raw;
+      return false;
+    }
+    if (loaded.incomplete) rememberRecovery(raw);
+    migrateStore(loaded.store);
+    const remote = loaded.store;
+    if (drag) drag.before = JSON.stringify(mergeEntries(baseStore.entries, JSON.parse(drag.before), remote.entries));
+    store = {
+      version: 2,
+      entries: mergeEntries(baseStore.entries, store.entries, remote.entries),
+      codeMappings: mergeMappings(baseStore.codeMappings, store.codeMappings, remote.codeMappings),
+      seeded: true,
+      seedDates: remote.seedDates || seedDates(),
+      clearedDates: Array.from(new Set((remote.clearedDates || []).concat(store.clearedDates || [])))
+    };
+    knownRaw = raw;
+    baseStore = copy(remote);
+    return true;
+  }
+
   function saveStore() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        version: 2,
-        entries: store.entries,
-        codeMappings: store.codeMappings || {},
-        seeded: true
-      }));
-      $("saved-status").textContent = "Saved on this phone";
+      reconcileStorage();
+      flushRecovery();
+      const payload = serializeStore();
+      localStorage.setItem(STORAGE_KEY, payload);
+      if (localStorage.getItem(STORAGE_KEY) !== payload) throw new Error("Saved data could not be verified");
+      knownRaw = payload;
+      store = JSON.parse(payload);
+      baseStore = copy(store);
+      unsaved = false;
+      setSaveStatus(true);
+      return true;
     } catch (e) {
-      $("saved-status").textContent = "Couldn't save";
+      unsaved = true;
+      setSaveStatus(false);
+      return false;
     }
   }
 
@@ -886,21 +1135,81 @@ function upsertEntries(existing, incoming, policy) {
   }
 
   function ensureSeeded() {
-    const loaded = loadStore();
-    if (loaded && loaded.existed) {
-      // Keep whatever is saved on this device, even if every day was cleared.
+    let raw = null;
+    let readFailed = false;
+    try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { readFailed = true; }
+    knownRaw = raw;
+    const loaded = raw == null ? null : parseStored(raw);
+    if (loaded) {
       store = loaded.store;
+      baseStore = copy(store);
+      if (loaded.incomplete) rememberRecovery(raw);
+      const migrated = migrateStore(store);
+      let needsNormalization = false;
+      try {
+        const data = JSON.parse(raw);
+        needsNormalization = !data || Array.isArray(data) || !Array.isArray(data.entries) ||
+          data.entries.some(function (e) { return e && String(e.status || "").toLowerCase() === "travel" && e.state === "Travel"; });
+      } catch (e) { needsNormalization = true; }
+      if (migrated || needsNormalization || loaded.incomplete) {
+        saveStore();
+      } else {
+        try {
+          const probe = "dutyDayTracker.storageProbe";
+          localStorage.setItem(probe, "1");
+          const available = localStorage.getItem(probe) === "1";
+          localStorage.removeItem(probe);
+          if (!available) throw new Error("Storage unavailable");
+          setSaveStatus(true);
+        } catch (e) { setSaveStatus(false); }
+      }
+      updateRecoveryBanner();
       return;
     }
-    store = { version: 2, entries: seededEntries(), codeMappings: {}, seeded: true };
-    saveStore();
+
+    if (raw != null) rememberRecovery(raw);
+    store = { version: 2, entries: seededEntries(), codeMappings: {}, seeded: true, seedDates: seedDates() };
+    baseStore = copy(store);
+    if (readFailed) {
+      unsaved = true;
+      setSaveStatus(false);
+    } else {
+      saveStore();
+    }
+    updateRecoveryBanner();
+  }
+
+  function syncFromOtherPages() {
+    if (drag) return;
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw == null) {
+        // Storage was removed or is no longer keeping data. Offer to restore the in-memory copy by saving it again.
+        if (knownRaw != null || unsaved) saveStore();
+        return;
+      }
+      if (raw !== knownRaw) {
+        const changed = reconcileStorage();
+        if (changed) renderAll();
+      }
+      if (unsaved) {
+        saveStore();
+        renderAll();
+      } else if (raw !== knownRaw) {
+        saveStore();
+      }
+    } catch (e) {
+      setSaveStatus(false);
+    }
   }
 
   function snapshot() { return JSON.stringify(store.entries); }
 
   function showUndo(text, before) {
     undoSnapshot = before;
+    undoAfter = snapshot();
     $("undo-text").textContent = text;
+    $("undo-save-status").textContent = $("saved-status").textContent;
     $("undo-bar").classList.remove("hidden");
     clearTimeout(showUndo._t);
     showUndo._t = setTimeout(function () { $("undo-bar").classList.add("hidden"); }, 6000);
@@ -908,8 +1217,9 @@ function upsertEntries(existing, incoming, policy) {
 
   function undo() {
     if (undoSnapshot == null) return;
-    store.entries = JSON.parse(undoSnapshot);
+    store.entries = mergeEntries(JSON.parse(undoAfter), JSON.parse(undoSnapshot), store.entries);
     undoSnapshot = null;
+    undoAfter = null;
     saveStore();
     $("undo-bar").classList.add("hidden");
     renderAll();
@@ -1137,9 +1447,11 @@ function upsertEntries(existing, incoming, policy) {
 
   function onPointerDown(ev) {
     if (ev.pointerType === "mouse" && ev.button !== 0) return;
+    if (drag) return;
     const dayEl = ev.target.closest ? ev.target.closest(".day") : null;
     if (!dayEl) return;
     ev.preventDefault();
+    try { if (reconcileStorage()) renderAll(); } catch (e) {}
     const date = dayEl.getAttribute("data-date");
     drag = { id: ev.pointerId, start: date, last: date, moved: false, before: snapshot(), changed: 0, visited: {} };
     drag.visited[date] = true;
@@ -1166,6 +1478,8 @@ function upsertEntries(existing, incoming, policy) {
       paintCell(d);
     });
     drag.last = date;
+    // Save during the gesture too, in case iOS closes or suspends the page.
+    if (drag.changed) saveStore();
     renderSummary();
   }
 
@@ -1173,8 +1487,7 @@ function upsertEntries(existing, incoming, policy) {
     if (!drag || (ev && ev.pointerId !== drag.id)) return;
     const d = drag;
     drag = null;
-    if (cancelled) {
-      store.entries = JSON.parse(d.before);
+    if (cancelled && !d.moved) {
       renderAll();
       return;
     }
@@ -1289,7 +1602,7 @@ function upsertEntries(existing, incoming, policy) {
   }
 
   function resetToSeed() {
-    if (!window.confirm("Reset to defaults? This replaces everything on this device with the confirmed Sep 28 – Dec 6, 2026 days (AZ 22, CA 12, Off 36).")) return;
+    if (!window.confirm("Reset to defaults? This replaces everything on this device with the default schedule for Sep 28 – Dec 30, 2026.")) return;
     const before = snapshot();
     store.entries = seededEntries();
     saveStore();
@@ -1451,7 +1764,36 @@ function upsertEntries(existing, incoming, policy) {
     grid.addEventListener("pointermove", onPointerMove);
     grid.addEventListener("pointerup", function (ev) { finishDrag(ev, false); });
     grid.addEventListener("pointercancel", function (ev) { finishDrag(ev, true); });
-    grid.addEventListener("lostpointercapture", function (ev) { if (drag) finishDrag(ev, false); });
+    grid.addEventListener("lostpointercapture", function (ev) {
+      // Ignore capture transferred from a child day to the calendar grid.
+      if (drag && ev.target === grid && ev.pointerId === drag.id) finishDrag(ev, false);
+    });
+    document.addEventListener("pointerup", function (ev) {
+      if (drag && ev.pointerId === drag.id) {
+        if (!drag.moved) {
+          const date = dayFromPoint(ev.clientX, ev.clientY);
+          if (date && date !== drag.start) onPointerMove(ev);
+        }
+        finishDrag(ev, false);
+      }
+    });
+    document.addEventListener("pointercancel", function (ev) {
+      if (drag && ev.pointerId === drag.id) finishDrag(ev, true);
+    });
+
+    function flushBeforeLeaving() {
+      if (drag) finishDrag(null, true);
+      if (unsaved) saveStore();
+    }
+    window.addEventListener("pagehide", flushBeforeLeaving);
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "hidden") flushBeforeLeaving();
+      else syncFromOtherPages();
+    });
+    window.addEventListener("pageshow", function (ev) { if (ev.persisted) syncFromOtherPages(); });
+    window.addEventListener("storage", function (ev) {
+      if (ev.key === STORAGE_KEY || ev.key === null) syncFromOtherPages();
+    });
     grid.addEventListener("contextmenu", function (ev) { ev.preventDefault(); });
     // Keyboard access: Enter/Space on a focused day paints it like a tap.
     grid.addEventListener("keydown", function (ev) {
@@ -1490,8 +1832,14 @@ function upsertEntries(existing, incoming, policy) {
     $("btn-export-summary").addEventListener("click", function () {
       download("duty-days-summary-" + viewYear + "-" + stamp() + ".csv", summaryToCSV(tally(store.entries, String(viewYear))), "text/csv;charset=utf-8");
     });
-    $("btn-backup").addEventListener("click", function () {
-      download("duty-days-backup-" + stamp() + ".json", JSON.stringify({ version: 2, entries: store.entries, codeMappings: store.codeMappings || {}, seeded: true }, null, 2), "application/json");
+    $("btn-backup").addEventListener("click", downloadBackup);
+    $("btn-warning-backup").addEventListener("click", downloadBackup);
+    $("btn-recovery-backup").addEventListener("click", function () {
+      let copies = pendingRecovery.slice();
+      try { copies = recoveryCopies().map(function (c) { return c.value; }).concat(copies.filter(function (v) {
+        return !recoveryCopies().some(function (c) { return c.value === v; });
+      })); } catch (e) {}
+      download("duty-days-recovery-" + stamp() + ".json", copies.length === 1 ? copies[0] : JSON.stringify(copies, null, 2), "application/json");
     });
     $("btn-restore").addEventListener("click", function () { $("restore-file").click(); });
     $("restore-file").addEventListener("change", function () {
@@ -1504,7 +1852,9 @@ function upsertEntries(existing, incoming, policy) {
         try { data = normalizeBackup(JSON.parse(reader.result)); } catch (e) { data = null; }
         if (!data) { toast("That file isn't a valid backup."); return; }
         if (!window.confirm("Restore " + data.entries.length + " day(s) from this backup? This replaces what is on this device.")) return;
+        try { reconcileStorage(); } catch (e) {}
         const before = snapshot();
+        data.seedDates = seedDates();
         store = data;
         saveStore();
         renderAll();
